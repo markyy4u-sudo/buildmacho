@@ -3,5 +3,10 @@
   "user": "admin",
   "hash": "bf6b5bdb74c79ece9fc0ad0ac9fb0359f9555d4f35a83b2e6ec69ae99e09603d",
   "expires": "2027-01-01"
+ },
+ {
+  "user": "administrator",
+  "hash": "f752ae52afcda10b46dcb4d8460a0c21c3c50d1bb5cb0aed105d1f68d3b4ab5f",
+  "expires": "2027-12-31"
  }
 ]
