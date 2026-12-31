@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ez Port users</title>
+<style>:root{color-scheme:light dark}body{font:16px system-ui;max-width:32rem;margin:auto;padding:16px}input,button{font:inherit;width:100%;box-sizing:border-box;margin:6px 0;padding:10px}p{white-space:pre-wrap}</style>
+<h1>Ez Port users</h1>
+<input id="t" type="password" placeholder="GitHub token (saved on this phone)" autocomplete="off">
+<input id="u" placeholder="Username" autocapitalize="off" autocorrect="off">
+<input id="p" placeholder="Password" autocapitalize="off" autocorrect="off">
+<button id="r">Random password</button>
+<label>Expires<input id="e" type="date"></label>
+<button id="save">Add or renew user</button>
+<button id="del">Remove user</button>
+<button id="show">Show users</button>
+<p id="m" aria-live="polite"></p>
+<script>
+const $=id=>document.getElementById(id),say=s=>$('m').textContent=s;
+const api='https://api.github.com/repos/markyy4u-sudo/buildmacho/contents/users.json';
+try{$('t').value=localStorage.getItem('ezt')||''}catch{}
+$('t').oninput=()=>{try{localStorage.setItem('ezt',$('t').value.trim())}catch{}};
+const headers=()=>({Authorization:'Bearer '+$('t').value.trim(),Accept:'application/vnd.github+json'});
+async function load(){const res=await fetch(api,{headers:headers(),cache:'no-store'});
+ if(res.status==404)return{list:[]};
+ if(!res.ok)throw Error('GitHub refused ('+res.status+'). Check the token.');
+ const f=await res.json(),text=new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\s/g,'')),c=>c.charCodeAt(0))).trim();
+ return{list:JSON.parse(text||'[]'),sha:f.sha}}
+async function write(list,sha,message){const content=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(list,null,1))));
+ const res=await fetch(api,{method:'PUT',headers:headers(),body:JSON.stringify({message,content,sha})});
+ if(!res.ok)throw Error('Not saved ('+res.status+'). The token needs Contents: Read and write on buildmacho.')}
+async function run(job){const b=[...document.querySelectorAll('button')];b.forEach(x=>x.disabled=true);say('Working…');
+ try{if(!$('t').value.trim())throw Error('Enter your token first.');await job()}catch(e){say(e.message)}
+ b.forEach(x=>x.disabled=false)}
+$('r').onclick=()=>$('p').value=[...crypto.getRandomValues(new Uint8Array(14))].map(x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');
+$('save').onclick=()=>run(async()=>{const user=$('u').value.trim().toLowerCase(),pass=$('p').value,expires=$('e').value;
+ if(!user||!pass||!expires)throw Error('Fill in username, password and date.');
+ const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(user+':'+pass)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+ const{list,sha}=await load();await write([...list.filter(a=>a.user!==user),{user,hash,expires}],sha,'Save user');
+ say('Saved '+user+', expires '+expires+'.\nKeep the password; it is not stored as text.')});
+$('del').onclick=()=>run(async()=>{const user=$('u').value.trim().toLowerCase(),{list,sha}=await load();
+ const rest=list.filter(a=>a.user!==user);if(rest.length==list.length)throw Error('No such user.');
+ await write(rest,sha,'Remove user');say('Removed '+user+'.')});
+$('show').onclick=()=>run(async()=>{const{list}=await load();say(list.map(a=>a.user+' · expires '+a.expires).join('\n')||'No users yet.')});
+</script>
