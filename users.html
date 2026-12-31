@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ez Port users</title>
+<style>:root{color-scheme:light dark}body{font:16px system-ui;max-width:32rem;margin:auto;padding:16px}input,textarea,button{font:inherit;width:100%;box-sizing:border-box;margin:6px 0;padding:10px}</style>
+<h1>Add or renew a user</h1>
+<textarea id="list" rows="6" placeholder="Paste your current users.json here (empty the first time)"></textarea>
+<input id="u" placeholder="Username" autocapitalize="off">
+<input id="p" placeholder="Password">
+<button id="r">Random password</button>
+<label>Expires<input id="e" type="date"></label>
+<button id="go">Make users.json</button>
+<p id="m"></p>
+<textarea id="out" rows="10" readonly></textarea>
+<script>
+const $=id=>document.getElementById(id);
+$('r').onclick=()=>$('p').value=[...crypto.getRandomValues(new Uint8Array(14))].map(x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');
+$('go').onclick=async()=>{const user=$('u').value.trim().toLowerCase(),pass=$('p').value,expires=$('e').value;
+ if(!user||!pass||!expires){$('m').textContent='Fill in username, password and date.';return}
+ let list;try{list=JSON.parse($('list').value.trim()||'[]')}catch{$('m').textContent='The pasted list is not valid.';return}
+ const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(user+':'+pass)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+ $('out').value=JSON.stringify([...list.filter(a=>a.user!==user),{user,hash,expires}],null,1);
+ $('m').textContent='Copy this into users.json. Save the password now; it is not in the file.'};
+</script>
